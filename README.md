@@ -1,23 +1,24 @@
 # gitmemo
 
-git で管理するメモアプリ。メモは Markdown ファイルとして git リポジトリに保存し、保存のたびに commit / push する。
+git で管理する記事アプリ。記事は Markdown ファイルとして git リポジトリに置き、push するとサイトに公開される。アプリからは作成・編集・削除できない（読み取り専用）。ログインはなし。
 
 ## 構成
 
 ```
 [ブラウザ]
    │
-[Cloudflare]  DNS + Cloudflare Access（認証）
+[Cloudflare]  DNS
    │ Cloudflare Tunnel
 [お家 k3s]
    ├─ cloudflared
-   ├─ gitmemo（Go + React を embed した 1 コンテナ, replicas: 1）
-   │     └─ PVC: メモ用 git リポジトリ → GitHub private リポジトリへ push
+   ├─ gitmemo（Go + React を embed した 1 コンテナ）
+   │     ├─ 記事リポジトリを定期的に git pull して表示
+   │     └─ いいね数だけ SQLite（PVC）に保存
    └─ Argo CD（deploy/ を監視）
 ```
 
 - フロントエンド: React（Vite）
-- バックエンド: Go（go-git で commit / push）
+- バックエンド: Go（go-git で記事・コミット履歴を読む）
 - イメージ: GitHub Actions → GHCR（amd64 / arm64）
 - デプロイ: Argo CD（GitOps）+ Kustomize
 
@@ -29,9 +30,17 @@ server/    # Go API。web のビルド結果を embed する
 deploy/    # Kustomize マニフェスト（Argo CD が監視）
 ```
 
-## ロードマップ
+## 機能（Issue）
 
-- [ ] 1. MVP: メモの一覧・閲覧・保存（保存で commit）、Markdown エディタ＋プレビュー、docker compose で起動
-- [ ] 2. Dockerfile（マルチステージ）と GitHub Actions → GHCR
-- [ ] 3. k3s に Argo CD・gitmemo・cloudflared を載せ、Cloudflare Access を設定
-- [ ] 4. 全文検索、履歴表示（git log / diff）、競合の扱い
+- [ ] #1 git push で記事がデプロイ（公開）される
+- [ ] #2 記事はすべて git で管理する
+- [ ] #3 アプリからは記事を作成・編集・削除できない（読み取り専用）
+- [ ] #4 記事一覧と記事ページ
+- [ ] #5 投稿実績をコミットの形で見られる
+- [ ] #6 記事をツリー（ディレクトリ構造）で見られる
+- [ ] #7 プレビューモード
+- [ ] #8 ダークモード
+- [ ] #9 記事に図・画像を載せられる
+- [ ] #10 あらゆる Markdown 記法に対応する（mermaid など）
+- [ ] #11 ログインなしで誰でも読める
+- [ ] #12 いいね数を見られる
