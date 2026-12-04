@@ -1,0 +1,5 @@
+extends:
+  - recommended
+apis:
+  gitmemo:
+    root: api/openapi.yaml

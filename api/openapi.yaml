@@ -1,0 +1,42 @@
+openapi: 3.2.0
+info:
+  title: gitmemo API
+  version: 0.1.0
+  description: git で管理する記事アプリ gitmemo の API。読み取り専用（書き込みはいいねだけの予定）。
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api
+# ログインなし（#11）。全 API を認証なしで公開する
+security: []
+tags:
+  - name: system
+    summary: System
+    description: 稼働確認など
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: ヘルスチェック
+      description: サーバーが動いていれば 200 を返す。k8s の liveness / readiness probe からも使う。
+      tags: [system]
+      responses:
+        "200":
+          description: 正常
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          description: 稼働状態
+      examples:
+        - status: ok
