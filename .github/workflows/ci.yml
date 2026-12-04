@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  openapi:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npx -y @redocly/cli@2.87.0 lint
+
+  server:
+    name: Go server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: 生成コードが openapi.yaml と一致しているか
+        run: |
+          go generate ./...
+          git diff --exit-code
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build -o bin/gitmemo ./cmd/gitmemo
+      - name: ヘルスチェックを叩く
+        run: |
+          ./bin/gitmemo &
+          for i in $(seq 1 20); do
+            curl -fsS localhost:8080/api/health && break
+            sleep 0.5
+          done
+          echo
+          curl -fsS localhost:8080/api/health | grep -q '"status":"ok"'
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: 生成した型が openapi.yaml と一致しているか
+        run: |
+          npm run gen:api
+          git diff --exit-code
+      - run: npm run lint
+      - run: npm run build

@@ -22,13 +22,28 @@ git で管理する記事アプリ。記事は Markdown ファイルとして gi
 - イメージ: GitHub Actions → GHCR（amd64 / arm64）
 - デプロイ: Argo CD（GitOps）+ Kustomize
 
-## ディレクトリ（予定）
+## ディレクトリ
 
 ```
-web/       # React（Vite）
-server/    # Go API。web のビルド結果を embed する
-deploy/    # Kustomize マニフェスト（Argo CD が監視）
+api/openapi.yaml  # API の契約（OpenAPI 3.2）。Go と TypeScript のコードはここから生成する
+server/           # Go API（oapi-codegen の strict server）
+web/              # React（Vite + TypeScript, openapi-fetch）
+deploy/           # Kustomize マニフェスト（Argo CD が監視）※予定
 ```
+
+## 開発
+
+```bash
+make run-server   # Go サーバーを :8080 で起動
+make run-web      # Vite を :5173 で起動（/api は :8080 に proxy）
+make health       # curl でヘルスチェック（GET /api/health）
+
+make gen          # api/openapi.yaml を変えたら Go と TS のコードを生成し直す
+make lint-api     # OpenAPI の lint（Redocly）
+make test         # go vet + go test
+```
+
+API を変えるときは、先に `api/openapi.yaml` を書き、`make gen` で生成してから実装する（契約が先）。CI は生成物と契約がずれていると落ちる。
 
 ## 機能（Issue）
 
