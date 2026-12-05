@@ -77,8 +77,14 @@ export interface components {
         ArticleSummary: {
             slug: string;
             title: string;
+            /**
+             * Format: date
+             * @description 投稿日。記事先頭の front matter の date（YYYY-MM-DD）。書いていない記事にはない
+             */
+            date?: string;
         };
         Article: components["schemas"]["ArticleSummary"] & {
+            /** @description front matter を除いた本文 */
             markdown: string;
         };
     };

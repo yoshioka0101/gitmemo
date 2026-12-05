@@ -89,6 +89,10 @@ components:
           type: string
         title:
           type: string
+        date:
+          type: string
+          format: date
+          description: 投稿日。記事先頭の front matter の date（YYYY-MM-DD）。書いていない記事にはない
     Article:
       allOf:
         - $ref: "#/components/schemas/ArticleSummary"
@@ -97,3 +101,4 @@ components:
           properties:
             markdown:
               type: string
+              description: front matter を除いた本文

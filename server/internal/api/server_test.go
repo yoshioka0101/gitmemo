@@ -43,3 +43,18 @@ func TestEmbeddedSpec(t *testing.T) {
 		t.Error("/health is not in the embedded spec")
 	}
 }
+
+func TestSplitFrontMatter(t *testing.T) {
+	date, body := splitFrontMatter("---\ndate: 2026-12-01\n---\n\n## はじめに\n")
+	if date == nil || date.String() != "2026-12-01" {
+		t.Errorf("date = %v, want 2026-12-01", date)
+	}
+	if body != "## はじめに\n" {
+		t.Errorf("body = %q", body)
+	}
+
+	date, body = splitFrontMatter("## はじめに\n---\n")
+	if date != nil || body != "## はじめに\n---\n" {
+		t.Errorf("without front matter: date = %v, body = %q", date, body)
+	}
+}

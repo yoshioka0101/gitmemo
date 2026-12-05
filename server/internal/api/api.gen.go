@@ -18,6 +18,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for HealthStatus.
@@ -37,6 +38,10 @@ func (e HealthStatus) Valid() bool {
 
 // Article defines model for Article.
 type Article struct {
+	// Date 投稿日。記事先頭の front matter の date（YYYY-MM-DD）。書いていない記事にはない
+	Date *openapi_types.Date `json:"date,omitempty"`
+
+	// Markdown front matter を除いた本文
 	Markdown string `json:"markdown"`
 	Slug     string `json:"slug"`
 	Title    string `json:"title"`
@@ -44,8 +49,10 @@ type Article struct {
 
 // ArticleSummary defines model for ArticleSummary.
 type ArticleSummary struct {
-	Slug  string `json:"slug"`
-	Title string `json:"title"`
+	// Date 投稿日。記事先頭の front matter の date（YYYY-MM-DD）。書いていない記事にはない
+	Date  *openapi_types.Date `json:"date,omitempty"`
+	Slug  string              `json:"slug"`
+	Title string              `json:"title"`
 }
 
 // Health Examples: {"status":"ok"}
@@ -482,22 +489,24 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"VHPVvwIAAP//",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
