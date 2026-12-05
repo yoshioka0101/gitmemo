@@ -1,50 +1,104 @@
 import { useEffect, useState } from 'react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { api } from './api/client'
 import type { components } from './api/schema'
 
-type Health = components['schemas']['Health']
-
+type Article = components['schemas']['Article']
+type ArticleSummary = components['schemas']['ArticleSummary']
 type State =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: Health; checkedAt: Date }
-  | { kind: 'error'; message: string }
+  | { kind: 'loading' | 'missing' | 'error' }
+  | { kind: 'list'; articles: ArticleSummary[] }
+  | { kind: 'article'; article: Article }
+
+function articleSlug() {
+  const match = window.location.pathname.match(/^\/articles\/([^/]+)$/)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return null
+  }
+}
 
 export default function App() {
+  const slug = articleSlug()
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
-    api
-      .GET('/health')
-      .then(({ data, error, response }) => {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    async function load() {
+      if (window.location.pathname === '/') {
+        const { data } = await api.GET('/articles', { signal })
+        setState(data ? { kind: 'list', articles: data } : { kind: 'error' })
+      } else if (slug) {
+        const { data, response } = await api.GET('/articles/{slug}', {
+          params: { path: { slug } },
+          signal,
+        })
         if (data) {
-          setState({ kind: 'ok', health: data, checkedAt: new Date() })
+          document.title = `${data.title} | gitmemo`
+          setState({ kind: 'article', article: data })
         } else {
-          setState({ kind: 'error', message: `HTTP ${response.status} ${JSON.stringify(error ?? '')}` })
+          setState({ kind: response.status === 404 ? 'missing' : 'error' })
         }
-      })
-      .catch((e: unknown) => setState({ kind: 'error', message: String(e) }))
-  }, [])
+      } else {
+        setState({ kind: 'missing' })
+      }
+    }
+
+    load().catch(() => {
+      if (!signal.aborted) setState({ kind: 'error' })
+    })
+    return () => controller.abort()
+  }, [slug])
 
   return (
-    <main className="page">
-      <h1>gitmemo</h1>
-      <p className="lead">git で管理する記事アプリ</p>
+    <div className="shell">
+      <header className="site-header">
+        <a className="brand" href="/">gitmemo<span>.</span></a>
+        <nav aria-label="メインナビゲーション"><a href="/">記事一覧</a></nav>
+      </header>
 
-      <section className="card" aria-live="polite">
-        <h2>API ヘルスチェック</h2>
-        <p className="endpoint">
-          <code>GET /api/health</code>
-        </p>
-        {state.kind === 'loading' && <p className="status">確認中…</p>}
-        {state.kind === 'ok' && (
+      <main className="page" aria-busy={state.kind === 'loading'}>
+        {state.kind === 'list' && (
           <>
-            <p className="status status-ok">● {state.health.status}</p>
-            <pre>{JSON.stringify(state.health)}</pre>
-            <p className="checked">{state.checkedAt.toLocaleString('ja-JP')} に確認</p>
+            <h1 className="page-title">記事一覧</h1>
+            <ul className="articles">
+              {state.articles.map((article) => (
+                <li key={article.slug}>
+                  <a href={`/articles/${encodeURIComponent(article.slug)}`}>
+                    {article.title}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {state.articles.length === 0 && <p role="status">公開されている記事はありません。</p>}
           </>
         )}
-        {state.kind === 'error' && <p className="status status-error">● error: {state.message}</p>}
-      </section>
-    </main>
+        {state.kind === 'article' && (
+          <article>
+            <a className="back" href="/">← 記事一覧に戻る</a>
+            <h1 className="page-title">{state.article.title}</h1>
+            <div className="markdown">
+              <Markdown remarkPlugins={[remarkGfm]} components={{ h1: 'h2' }}>
+                {state.article.markdown}
+              </Markdown>
+            </div>
+          </article>
+        )}
+        {state.kind === 'loading' && <p role="status">読み込み中…</p>}
+        {state.kind === 'missing' && <p role="status">記事が見つかりませんでした。</p>}
+        {state.kind === 'error' && (
+          <>
+            <p role="alert">記事を読み込めませんでした。</p>
+            <button onClick={() => window.location.reload()}>再読み込み</button>
+          </>
+        )}
+      </main>
+    </div>
   )
 }

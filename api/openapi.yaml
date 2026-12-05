@@ -14,6 +14,8 @@ tags:
   - name: system
     summary: System
     description: 稼働確認など
+  - name: articles
+    description: Git で管理された公開記事
 paths:
   /health:
     get:
@@ -28,6 +30,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /articles:
+    get:
+      operationId: listArticles
+      summary: 記事を一覧表示する
+      tags: [articles]
+      responses:
+        "200":
+          description: 公開記事の一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArticleSummary"
+        "500":
+          description: 記事リポジトリを読めない
+  /articles/{slug}:
+    get:
+      operationId: getArticle
+      summary: 記事を取得する
+      tags: [articles]
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: 拡張子を除いた output/published ディレクトリからの相対パス
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 記事の Markdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+        "404":
+          description: 記事が見つからない
+        "500":
+          description: 記事リポジトリを読めない
 components:
   schemas:
     Health:
@@ -40,3 +81,19 @@ components:
           description: 稼働状態
       examples:
         - status: ok
+    ArticleSummary:
+      type: object
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    Article:
+      allOf:
+        - $ref: "#/components/schemas/ArticleSummary"
+        - type: object
+          required: [markdown]
+          properties:
+            markdown:
+              type: string
