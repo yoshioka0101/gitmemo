@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Markdown from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import { api } from './api/client'
 import type { components } from './api/schema'
@@ -101,7 +102,7 @@ export default function App() {
               <p className="article-date"><time dateTime={state.article.date}>{formatDate(state.article.date)}</time> 投稿</p>
             )}
             <div className="markdown">
-              <Markdown remarkPlugins={[remarkGfm]} components={{ h1: 'h2' }}>
+              <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={{ h1: 'h2' }}>
                 {state.article.markdown}
               </Markdown>
             </div>
