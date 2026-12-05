@@ -1,4 +1,4 @@
-const articleSummaries = articles.map(({ slug, title }) => ({ slug, title }))
+const articleSummaries = articles.map(({ markdown: _markdown, ...summary }) => summary)
 const bySlug = new Map(articles.map((article) => [article.slug, article]))
 
 export default {

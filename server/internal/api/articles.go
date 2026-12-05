@@ -11,7 +11,7 @@ import (
 
 type articleEntry struct {
 	ArticleSummary
-	objectID string
+	markdown string
 }
 
 func (s *Server) git(ctx context.Context, args ...string) ([]byte, error) {
@@ -38,11 +38,16 @@ func (s *Server) articles(ctx context.Context) ([]articleEntry, error) {
 		if slug == "" || path.Base(filename) == ".md" {
 			continue
 		}
+		markdown, err := s.git(ctx, "cat-file", "blob", fields[2])
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", filename, err)
+		}
+		date, body := splitFrontMatter(string(markdown))
 		articles = append(articles, articleEntry{
 			ArticleSummary: ArticleSummary{
-				Slug: slug, Title: strings.NewReplacer("-", " ", "_", " ").Replace(path.Base(slug)),
+				Slug: slug, Title: strings.NewReplacer("-", " ", "_", " ").Replace(path.Base(slug)), Date: date,
 			},
-			objectID: fields[2],
+			markdown: body,
 		})
 	}
 	return articles, nil
@@ -73,13 +78,8 @@ func (s *Server) GetArticle(ctx context.Context, request GetArticleRequestObject
 		if article.Slug != request.Slug {
 			continue
 		}
-		markdown, err := s.git(ctx, "cat-file", "blob", article.objectID)
-		if err != nil {
-			slog.Error("read article", "err", err)
-			return GetArticle500Response{}, nil
-		}
 		return GetArticle200JSONResponse{
-			Slug: article.Slug, Title: article.Title, Markdown: string(markdown),
+			Slug: article.Slug, Title: article.Title, Date: article.Date, Markdown: article.markdown,
 		}, nil
 	}
 	return GetArticle404Response{}, nil

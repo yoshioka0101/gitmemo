@@ -3,9 +3,16 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from './api/client'
 import type { components } from './api/schema'
+import Calendar from './Calendar'
+import FontPicker from './FontPicker'
 
 type Article = components['schemas']['Article']
 type ArticleSummary = components['schemas']['ArticleSummary']
+function formatDate(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return `${y}年${m}月${d}日`
+}
+
 type State =
   | { kind: 'loading' | 'missing' | 'error' }
   | { kind: 'list'; articles: ArticleSummary[] }
@@ -59,19 +66,26 @@ export default function App() {
     <div className="shell">
       <header className="site-header">
         <a className="brand" href="/">gitmemo<span>.</span></a>
-        <nav aria-label="メインナビゲーション"><a href="/">記事一覧</a></nav>
+        <nav aria-label="メインナビゲーション">
+          <a href="/">記事一覧</a>
+          <FontPicker />
+        </nav>
       </header>
 
       <main className="page" aria-busy={state.kind === 'loading'}>
         {state.kind === 'list' && (
           <>
             <h1 className="page-title">記事一覧</h1>
+            <Calendar articles={state.articles} />
             <ul className="articles">
               {state.articles.map((article) => (
                 <li key={article.slug}>
                   <a href={`/articles/${encodeURIComponent(article.slug)}`}>
-                    {article.title}
-                    <span aria-hidden="true">↗</span>
+                    <span className="article-title">
+                      {article.date && <time dateTime={article.date}>{formatDate(article.date)}</time>}
+                      {article.title}
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
                   </a>
                 </li>
               ))}
@@ -83,6 +97,9 @@ export default function App() {
           <article>
             <a className="back" href="/">← 記事一覧に戻る</a>
             <h1 className="page-title">{state.article.title}</h1>
+            {state.article.date && (
+              <p className="article-date"><time dateTime={state.article.date}>{formatDate(state.article.date)}</time> 投稿</p>
+            )}
             <div className="markdown">
               <Markdown remarkPlugins={[remarkGfm]} components={{ h1: 'h2' }}>
                 {state.article.markdown}
