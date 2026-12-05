@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react'
 import Markdown from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import { api } from './api/client'
 import type { components } from './api/schema'
 import Calendar from './Calendar'
-import FontPicker from './FontPicker'
+import { DisplaySettings, Select } from './preferences'
+import { SORT_ORDERS, usePreference } from './usePreference'
 
 type Article = components['schemas']['Article']
 type ArticleSummary = components['schemas']['ArticleSummary']
 function formatDate(date: string) {
   const [y, m, d] = date.split('-').map(Number)
   return `${y}年${m}月${d}日`
+}
+
+// 投稿日で並べる。投稿日のない記事は並び順によらず最後に置く。
+function sortByDate(articles: ArticleSummary[], order: 'asc' | 'desc') {
+  return [...articles].sort((a, b) => {
+    if (!a.date || !b.date) return a.date ? -1 : b.date ? 1 : 0
+    return order === 'asc' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
+  })
 }
 
 type State =
@@ -31,6 +41,7 @@ function articleSlug() {
 export default function App() {
   const slug = articleSlug()
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [order, setOrder] = usePreference('order', SORT_ORDERS, 'desc')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -68,7 +79,7 @@ export default function App() {
         <a className="brand" href="/">gitmemo<span>.</span></a>
         <nav aria-label="メインナビゲーション">
           <a href="/">記事一覧</a>
-          <FontPicker />
+          <DisplaySettings />
         </nav>
       </header>
 
@@ -77,8 +88,12 @@ export default function App() {
           <>
             <h1 className="page-title">記事一覧</h1>
             <Calendar articles={state.articles} />
+            <div className="list-head">
+              <h2>記事</h2>
+              <Select label="並び順" value={order} options={SORT_ORDERS} onChange={setOrder} />
+            </div>
             <ul className="articles">
-              {state.articles.map((article) => (
+              {sortByDate(state.articles, order).map((article) => (
                 <li key={article.slug}>
                   <a href={`/articles/${encodeURIComponent(article.slug)}`}>
                     <span className="article-title">
@@ -101,7 +116,7 @@ export default function App() {
               <p className="article-date"><time dateTime={state.article.date}>{formatDate(state.article.date)}</time> 投稿</p>
             )}
             <div className="markdown">
-              <Markdown remarkPlugins={[remarkGfm]} components={{ h1: 'h2' }}>
+              <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={{ h1: 'h2' }}>
                 {state.article.markdown}
               </Markdown>
             </div>
