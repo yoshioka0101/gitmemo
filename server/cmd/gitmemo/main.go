@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -22,10 +23,23 @@ func main() {
 }
 
 func run() error {
-	addr := ":" + envOr("PORT", "8080")
+	addr := os.Getenv("HOST") + ":" + envOr("PORT", "8080")
 
 	mux := http.NewServeMux()
-	mux.Handle(api.BaseURL+"/", api.NewHandler())
+	mux.Handle(api.BaseURL+"/", api.NewHandlerWithArticleRepo(envOr("ARTICLE_REPO", ".")))
+	if webDist := os.Getenv("WEB_DIST"); webDist != "" {
+		index := filepath.Join(webDist, "index.html")
+		if _, err := os.Stat(index); err != nil {
+			return err
+		}
+		serveIndex := func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFile(w, r, index)
+		}
+		mux.HandleFunc("GET /{$}", serveIndex)
+		mux.HandleFunc("GET /articles/{slug}", serveIndex)
+		mux.Handle("GET /assets/", http.FileServer(http.Dir(webDist)))
+		mux.Handle("GET /favicon.svg", http.FileServer(http.Dir(webDist)))
+	}
 
 	srv := &http.Server{
 		Addr:              addr,

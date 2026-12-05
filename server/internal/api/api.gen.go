@@ -35,6 +35,19 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Article defines model for Article.
+type Article struct {
+	Markdown string `json:"markdown"`
+	Slug     string `json:"slug"`
+	Title    string `json:"title"`
+}
+
+// ArticleSummary defines model for ArticleSummary.
+type ArticleSummary struct {
+	Slug  string `json:"slug"`
+	Title string `json:"title"`
+}
+
 // Health Examples: {"status":"ok"}
 type Health struct {
 	// Status 稼働状態
@@ -46,6 +59,12 @@ type HealthStatus string
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListArticles 記事を一覧表示する
+	// (GET /articles)
+	ListArticles(w http.ResponseWriter, r *http.Request)
+	// GetArticle 記事を取得する
+	// (GET /articles/{slug})
+	GetArticle(w http.ResponseWriter, r *http.Request, slug string)
 	// GetHealth ヘルスチェック
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -59,6 +78,46 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListArticles operation middleware
+func (siw *ServerInterfaceWrapper) ListArticles(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListArticles(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetArticle operation middleware
+func (siw *ServerInterfaceWrapper) GetArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", r.PathValue("slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetArticle(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
@@ -195,8 +254,77 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/articles", wrapper.ListArticles)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/articles/{slug}", wrapper.GetArticle)
 
 	return m
+}
+
+type ListArticlesRequestObject struct {
+}
+
+type ListArticlesResponseObject interface {
+	VisitListArticlesResponse(w http.ResponseWriter) error
+}
+
+type ListArticles200JSONResponse []ArticleSummary
+
+func (response ListArticles200JSONResponse) VisitListArticlesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListArticles500Response struct {
+}
+
+func (response ListArticles500Response) VisitListArticlesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
+	return nil
+}
+
+type GetArticleRequestObject struct {
+	Slug string `json:"slug"`
+}
+
+type GetArticleResponseObject interface {
+	VisitGetArticleResponse(w http.ResponseWriter) error
+}
+
+type GetArticle200JSONResponse Article
+
+func (response GetArticle200JSONResponse) VisitGetArticleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetArticle404Response struct {
+}
+
+func (response GetArticle404Response) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetArticle500Response struct {
+}
+
+func (response GetArticle500Response) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
+	return nil
 }
 
 type GetHealthRequestObject struct {
@@ -222,6 +350,12 @@ func (response GetHealth200JSONResponse) VisitGetHealthResponse(w http.ResponseW
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListArticles 記事を一覧表示する
+	// (GET /articles)
+	ListArticles(ctx context.Context, request ListArticlesRequestObject) (ListArticlesResponseObject, error)
+	// GetArticle 記事を取得する
+	// (GET /articles/{slug})
+	GetArticle(ctx context.Context, request GetArticleRequestObject) (GetArticleResponseObject, error)
 	// GetHealth ヘルスチェック
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -269,6 +403,56 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
+// ListArticles operation middleware
+func (sh *strictHandler) ListArticles(w http.ResponseWriter, r *http.Request) {
+	var request ListArticlesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListArticles(ctx, request.(ListArticlesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListArticles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListArticlesResponseObject); ok {
+		if err := validResponse.VisitListArticlesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetArticle operation middleware
+func (sh *strictHandler) GetArticle(w http.ResponseWriter, r *http.Request, slug string) {
+	var request GetArticleRequestObject
+
+	request.Slug = slug
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetArticle(ctx, request.(GetArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetArticleResponseObject); ok {
+		if err := validResponse.VisitGetArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealth operation middleware
 func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthRequestObject
@@ -298,16 +482,22 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

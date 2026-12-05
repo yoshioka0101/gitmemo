@@ -9,7 +9,9 @@ import (
 const BaseURL = "/api"
 
 // Server は生成された StrictServerInterface の実装。
-type Server struct{}
+type Server struct {
+	articleRepo string
+}
 
 var _ StrictServerInterface = (*Server)(nil)
 
@@ -20,6 +22,10 @@ func (s *Server) GetHealth(_ context.Context, _ GetHealthRequestObject) (GetHeal
 
 // NewHandler は /api 以下のルーティングを組んだ http.Handler を返す。
 func NewHandler() http.Handler {
-	strict := NewStrictHandler(&Server{}, nil)
+	return NewHandlerWithArticleRepo(".")
+}
+
+func NewHandlerWithArticleRepo(repo string) http.Handler {
+	strict := NewStrictHandler(&Server{articleRepo: repo}, nil)
 	return HandlerWithOptions(strict, StdHTTPServerOptions{BaseURL: BaseURL})
 }
