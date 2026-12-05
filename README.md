@@ -34,6 +34,8 @@ deploy/           # Kustomize マニフェスト（Argo CD が監視）※予定
 ## 開発
 
 ```bash
+make dev          # 記事を書くとき。localhost:5173 にホットリロードで立てる（Go サーバー不要）
+                  # output/ の記事をディスクから読むのでコミット前の変更も出る。下書きは【下書き】付きで出る
 make run-server   # Go サーバーを :8080 で起動
 make run-web      # Vite を :5173 で起動（/api は :8080 に proxy）
 make health       # curl でヘルスチェック（GET /api/health）
