@@ -116,7 +116,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   padding: 4px 8px;
 }
 
-.calendar { margin-bottom: 48px; max-width: 560px; }
+.calendar { margin: 0 auto 48px; max-width: 560px; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .calendar-head h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 12px; }
 .calendar-head small { color: var(--muted); font-size: .8125rem; font-weight: 400; }
@@ -144,7 +144,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .calendar .more { display: block; line-height: 1; font-size: .625rem; }
 .calendar .more a { text-decoration: none; margin-inline: 1px; }
 
-.markdown { line-height: 1.8; }
+.markdown { line-height: 1.9; }
+/* 改行1つは <br>（行間そのまま）、空行は段落（1行ぶん空ける） */
+.markdown p { margin: 0 0 1.6em; }
 .markdown img { max-width: 100%; height: auto; }
 .markdown pre { padding: 16px; overflow-x: auto; background: var(--surface); }
 .markdown blockquote { margin-inline: 0; padding-left: 16px; border-left: 3px solid var(--line); color: var(--muted); }
