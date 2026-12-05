@@ -59,6 +59,8 @@ HOST=127.0.0.1 WEB_DIST=../web/dist make run-server
 
 ## Cloudflare Pages へのデプロイ
 
+公開先: https://yoshioka0101-blog.pages.dev
+
 GitHub Actions は `main` への push に対して、テスト成功後に記事と画像を Cloudflare Pages の `yoshioka0101-blog` プロジェクトへ配信します。初回の実行でプロジェクトが作成されます。GitHub Actions に `CLOUDFLARE_ACCOUNT_ID` と Pages の編集権限を持つ `CLOUDFLARE_API_TOKEN` を登録します。
 
 記事は `output/published/`（下書きは `output/drafts/`）、記事画像は `web/public/assets/` に置きます。たとえば `web/public/assets/advent-2026/diagram.svg` は記事から `/assets/advent-2026/diagram.svg` で参照できます。
