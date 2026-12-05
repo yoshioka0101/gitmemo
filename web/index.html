@@ -8,6 +8,14 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Noto+Serif+JP:wght@400;600;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>gitmemo</title>
+    <script>
+      // 保存した書体と配色を描画前に当てて、ちらつきを防ぐ（src/preferences.tsx と同じキー）
+      try {
+        const root = document.documentElement
+        root.dataset.font = localStorage.getItem('gitmemo:font') || 'sans'
+        root.dataset.theme = localStorage.getItem('gitmemo:theme') || 'auto'
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

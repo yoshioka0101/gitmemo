@@ -8,20 +8,38 @@
   --accent: #2f664c;
   --line: #d6d9cf;
   --surface: #f3f4f1;
+  --sunday: #b4463c;
+  --saturday: #3b64a8;
 }
 
 :root[data-font='serif'] { --font: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif; }
 :root[data-font='rounded'] { --font: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif; }
 :root[data-font='system'] { --font: system-ui, -apple-system, 'Hiragino Sans', sans-serif; }
 
+/* 配色: data-theme が auto（または未設定）なら OS に合わせ、light / dark なら固定する */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121614;
+  --ink: #e9ece5;
+  --muted: #a3b0a6;
+  --accent: #8fd3ab;
+  --line: #33403a;
+  --surface: #1c2420;
+  --sunday: #f08f84;
+  --saturday: #8fb2f0;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161d19;
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --bg: #121614;
     --ink: #e9ece5;
-    --muted: #afbdb1;
-    --accent: #92d6ae;
-    --line: #3c4a41;
-    --surface: #202a23;
+    --muted: #a3b0a6;
+    --accent: #8fd3ab;
+    --line: #33403a;
+    --surface: #1c2420;
+    --sunday: #f08f84;
+    --saturday: #8fb2f0;
   }
 }
 
@@ -106,8 +124,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .article-date { margin: -16px 0 32px; }
 
 .site-header nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: flex-end; }
-.font-picker { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
-.font-picker select {
+.picker { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
+.picker select {
   font: inherit;
   color: var(--ink);
   background: var(--bg);
@@ -117,6 +135,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 }
 
 .calendar { margin: 0 auto 48px; max-width: 560px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.list-head h2 { margin: 0; font-size: 1.25rem; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .calendar-head h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 12px; }
 .calendar-head small { color: var(--muted); font-size: .8125rem; font-weight: 400; }
@@ -135,8 +155,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .calendar-head button:hover { border-color: var(--accent); color: var(--accent); }
 .calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .calendar th { padding: 6px 0; color: var(--muted); font-size: .75rem; font-weight: 500; }
-.calendar th:first-child { color: #b4463c; }
-.calendar th:last-child { color: #3b64a8; }
+.calendar th:first-child { color: var(--sunday); }
+.calendar th:last-child { color: var(--saturday); }
 .calendar td { height: 52px; padding: 2px; border: 1px solid var(--line); text-align: center; vertical-align: middle; }
 .calendar .day { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
 .calendar a.day { background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; }
@@ -144,9 +164,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .calendar .more { display: block; line-height: 1; font-size: .625rem; }
 .calendar .more a { text-decoration: none; margin-inline: 1px; }
 
-.markdown { line-height: 1.9; }
-/* 改行1つは <br>（行間そのまま）、空行は段落（1行ぶん空ける） */
-.markdown p { margin: 0 0 1.6em; }
+.markdown { line-height: 1.8; }
+/* 改行1つは <br>（行間そのまま）、空行は段落（はっきり分かるよう約2行ぶん空ける） */
+.markdown p { margin: 0 0 2.8em; }
 .markdown img { max-width: 100%; height: auto; }
 .markdown pre { padding: 16px; overflow-x: auto; background: var(--surface); }
 .markdown blockquote { margin-inline: 0; padding-left: 16px; border-left: 3px solid var(--line); color: var(--muted); }
